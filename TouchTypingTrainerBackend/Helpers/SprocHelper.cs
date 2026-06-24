@@ -44,7 +44,7 @@ namespace TouchTypingTrainerBackend.Helpers
             _cd.CommandType = CommandType.StoredProcedure;
             _cd.CommandText = sprocName;
 
-            if (!parameters.IsNullOrEmpty())
+            if (parameters != null)
             {
                 _cd.Parameters.AddRange(parameters);
             }
@@ -62,7 +62,7 @@ namespace TouchTypingTrainerBackend.Helpers
             _cd.CommandType = CommandType.StoredProcedure;
             _cd.CommandText = sprocName;
 
-            if (!parameters.IsNullOrEmpty())
+            if (parameters != null)
             {
                 _cd.Parameters.AddRange(parameters);
             }

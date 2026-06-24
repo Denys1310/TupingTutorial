@@ -6,7 +6,7 @@ using TouchTypingTrainerBackend.Repositories;
 using TouchTypingTrainerBackend.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-var connectionString = builder.Configuration.GetConnectionString("Local");
+var connectionString = builder.Configuration.GetConnectionString("TypingTutorialConnection");
 
 // Add services to the container.
 builder.Services.AddScoped<ISprocHelper, SprocHelper>(p =>
@@ -16,7 +16,10 @@ builder.Services.AddScoped<ITutorialService, TutorialService>();
 builder.Services.AddScoped<IUserResultRepository, UserResultRepository>();
 builder.Services.AddScoped<IProgressRepository, ProgressRepository>();
 builder.Services.AddScoped<ITestRepository, TestRepository>();
-builder.Services.AddScoped<ITestService, TestService>();
+
+builder.Services.AddMediatR(cfg =>
+    cfg.RegisterServicesFromAssembly(typeof(TestService).Assembly));
+
 builder.Services.AddTransient<ICalcService, CalcService>();
 builder.Services.AddTransient<IUserService, UserService>();
 builder.Services.AddScoped<ILayoutRepository, LayoutRepository>();

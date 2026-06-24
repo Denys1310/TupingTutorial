@@ -1,6 +1,9 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using MediatR;
+using MediatR.Wrappers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TouchTypingTrainerBackend.Entities;
+using TouchTypingTrainerBackend.Features;
 using TouchTypingTrainerBackend.Models;
 using TouchTypingTrainerBackend.Services;
 
@@ -17,7 +20,8 @@ namespace TouchTypingTrainerBackend.Controllers
         /// <summary>
         /// Test service.
         /// </summary>
-        readonly private ITestService _testService;
+        //readonly private ITestService _testService;
+        readonly IMediator _mediator;
 
         /// <summary>
         /// User performance calculation service.
@@ -32,11 +36,11 @@ namespace TouchTypingTrainerBackend.Controllers
         /// <summary>
         /// DI constructor.
         /// </summary>
-        public TestController(ITestService testService,
+        public TestController(IMediator mediator,
             ICalcService calcService,
             IUserService userService)
         {
-            _testService = testService;
+            _mediator = mediator;
             _calcService = calcService;
             _userService = userService;
         }
@@ -49,7 +53,7 @@ namespace TouchTypingTrainerBackend.Controllers
         [HttpGet("get-random-test-set")]
         public async Task<TestingMaterial> GetRandomTestingMaterial(int layoutId)
         {
-            return await _testService.GetRandomTestingMaterialAsync(layoutId);
+            return await _mediator.Send(new GetRandomTestingMaterial(layoutId));
         }
 
         /// <summary>
@@ -59,7 +63,7 @@ namespace TouchTypingTrainerBackend.Controllers
         public async Task<List<TestingResult>> GetTestingResults()
         {
             string userId = _userService.GetUserId();
-            var results = await _testService.GetUserTestingResultsAsync(userId);
+            var results = await _mediator.Send(new GetUserTestingResults(userId));
 
             return results;
         }
@@ -81,8 +85,8 @@ namespace TouchTypingTrainerBackend.Controllers
 
             if (userId is not null)
             {
-                await _testService.AddUserTestingResultAsync(userId,
-                    request.TestingMaterial.Id, result);
+                await _mediator.Send(new AddUserTestingResult(userId,
+                    request.TestingMaterial.Id, result));
             }
 
             return result;
@@ -92,7 +96,7 @@ namespace TouchTypingTrainerBackend.Controllers
         public async Task<TestingResult> GetGreatestTestingResult()
         {
             var userId = _userService.GetUserId();
-            return await _testService.GetGreatestTestingResult(userId);
+            return await _mediator.Send(new GetGreatestTestingResult(userId));
         }
     }
 }
