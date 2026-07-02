@@ -1,0 +1,16 @@
+﻿global using Moq;
+global using NSubstitute;
+global using TouchTypingTrainerBackend.Entities;
+global using TouchTypingTrainerBackend.Features.Handlers;
+global using TouchTypingTrainerBackend.Features.Requests;
+global using TouchTypingTrainerBackend.Repositories;
+global using TouchTypingTrainerBackend.Services;
+global using TouchTupingTrainerBackend.Tests.Models;
+global using FluentAssertions;
+global using Microsoft.Data.SqlClient;
+global using System.Data.Common;
+global using TouchTypingTrainerBackend.Helpers;
+global using TouchTypingTrainerBackend.Models;
+global using MediatR;
+global using TouchTypingTrainerBackend.Controllers;
+global using Microsoft.AspNetCore.Mvc;

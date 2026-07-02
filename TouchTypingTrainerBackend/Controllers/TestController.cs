@@ -1,102 +1,73 @@
-﻿using MediatR;
-using MediatR.Wrappers;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TouchTypingTrainerBackend.Entities;
-using TouchTypingTrainerBackend.Features;
 using TouchTypingTrainerBackend.Models;
-using TouchTypingTrainerBackend.Services;
 
-namespace TouchTypingTrainerBackend.Controllers
+namespace TouchTypingTrainerBackend.Controllers;
+
+/// <summary>
+/// Test API controller.
+/// </summary>
+[Authorize]
+[Route("api/[controller]")]
+[ApiController]
+public class TestController(IMediator _mediator) : ControllerBase
 {
     /// <summary>
-    /// Test API controller.
+    /// Gets random testing material set.
     /// </summary>
-    [Authorize]
-    [Route("api/[controller]")]
-    [ApiController]
-    public class TestController : ControllerBase
+    /// <param name="layoutId">Related layout identifier.</param>
+    [AllowAnonymous]
+    [HttpGet("get-random-test-set")]
+    public async Task<TestingMaterial> GetRandomTestingMaterial(int layoutId)
     {
-        /// <summary>
-        /// Test service.
-        /// </summary>
-        //readonly private ITestService _testService;
-        readonly IMediator _mediator;
+        return await _mediator.Send(new GetRandomTestingMaterial(layoutId));
+    }
 
-        /// <summary>
-        /// User performance calculation service.
-        /// </summary>
-        readonly private ICalcService _calcService;
+    /// <summary>
+    /// Gets user-related testing results.
+    /// </summary>
+    [HttpGet("get-testing-results")]
+    public async Task<List<TestingResult>> GetTestingResults()
+    {
+        string userId = await _mediator.Send(new GetUserId());
+        var results = await _mediator.Send(new GetUserTestingResults(userId));
 
-        /// <summary>
-        /// HttpContext user service.
-        /// </summary>
-        readonly private IUserService _userService;
+        return results;
+    }
 
-        /// <summary>
-        /// DI constructor.
-        /// </summary>
-        public TestController(IMediator mediator,
-            ICalcService calcService,
-            IUserService userService)
+    /// <summary>
+    /// Completes typing test.
+    /// </summary>
+    /// <param name="request">Test complete request.</param>
+    [AllowAnonymous]
+    [HttpPost("complete")]
+    public async Task<TestingResult> CompleteTest([FromBody] TestCompleteRequest request)
+    {
+        var result = await _mediator.Send(new CalculateUserResult(request.TestingMaterial.Text,
+            request.MistakesCount,
+            request.Duration));
+
+        var testingResult = new TestingResult()
         {
-            _mediator = mediator;
-            _calcService = calcService;
-            _userService = userService;
+            Accuracy = result.Accuracy,
+            Speed = result.Speed
+        };
+
+        string userId = await _mediator.Send(new GetUserId());
+
+        if (userId is not null)
+        {
+            await _mediator.Send(new AddUserTestingResult(userId,
+                request.TestingMaterial.Id, testingResult));
         }
 
-        /// <summary>
-        /// Gets random testing material set.
-        /// </summary>
-        /// <param name="layoutId">Related layout identifier.</param>
-        [AllowAnonymous]
-        [HttpGet("get-random-test-set")]
-        public async Task<TestingMaterial> GetRandomTestingMaterial(int layoutId)
-        {
-            return await _mediator.Send(new GetRandomTestingMaterial(layoutId));
-        }
+        return testingResult;
+    }
 
-        /// <summary>
-        /// Gets user-related testing results.
-        /// </summary>
-        [HttpGet("get-testing-results")]
-        public async Task<List<TestingResult>> GetTestingResults()
-        {
-            string userId = _userService.GetUserId();
-            var results = await _mediator.Send(new GetUserTestingResults(userId));
-
-            return results;
-        }
-
-        /// <summary>
-        /// Completes typing test.
-        /// </summary>
-        /// <param name="request">Test complete request.</param>
-        [AllowAnonymous]
-        [HttpPost("complete")]
-        public async Task<IUserResult> CompleteTest([FromBody] TestCompleteRequest request)
-        {
-            var result = _calcService.CalculatePerformance<TestingResult>(
-                request.TestingMaterial.Text,
-                request.MistakesCount,
-                request.Duration);
-
-            string userId = _userService.GetUserId();
-
-            if (userId is not null)
-            {
-                await _mediator.Send(new AddUserTestingResult(userId,
-                    request.TestingMaterial.Id, result));
-            }
-
-            return result;
-        }
-
-        [HttpGet("get-greatest-result")]
-        public async Task<TestingResult> GetGreatestTestingResult()
-        {
-            var userId = _userService.GetUserId();
-            return await _mediator.Send(new GetGreatestTestingResult(userId));
-        }
+    [HttpGet("get-greatest-result")]
+    public async Task<TestingResult> GetGreatestTestingResult()
+    {
+        string userId = await _mediator.Send(new GetUserId());
+        return await _mediator.Send(new GetGreatestTestingResult(userId));
     }
 }

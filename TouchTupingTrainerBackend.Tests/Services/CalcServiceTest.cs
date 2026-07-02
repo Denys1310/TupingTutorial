@@ -1,8 +1,4 @@
-﻿using TouchTupingTrainerBackend.Tests.Models;
-using TouchTypingTrainerBackend.Services;
-using FluentAssertions;
-
-namespace TouchTupingTrainerBackend.Tests.Services
+﻿namespace TouchTupingTrainerBackend.Tests.Services
 {
     public class CalcServiceTest
     {
@@ -21,14 +17,14 @@ namespace TouchTupingTrainerBackend.Tests.Services
             var mistakesCount = 2;
             var duration = 25;
 
-            var expectedResult = new TestResult
+            var expectedResult = new UserResult
             {
                 Speed = 117,
                 Accuracy = 95.92f
             };
 
             // act
-            TestResult result = _calcService.CalculatePerformance<TestResult>(resourse,
+            var result = _calcService.CalculatePerformance(resourse,
                 mistakesCount,
                 duration);
 
@@ -47,7 +43,7 @@ namespace TouchTupingTrainerBackend.Tests.Services
             var expectedAccuracy = 100f;
 
             // act
-            TestResult result = _calcService.CalculatePerformance<TestResult>(resourse,
+            var result = _calcService.CalculatePerformance(resourse,
                 mistakesCount,
                 duration);
 
@@ -66,7 +62,7 @@ namespace TouchTupingTrainerBackend.Tests.Services
             var expectedAccuracy = 0f;
 
             // act
-            TestResult result = _calcService.CalculatePerformance<TestResult>(resourse,
+            var result = _calcService.CalculatePerformance(resourse,
                 mistakesCount,
                 duration);
 
@@ -82,14 +78,14 @@ namespace TouchTupingTrainerBackend.Tests.Services
             var mistakesCount = 2;
             var duration = 0;
 
-            var expectedResult = new TestResult
+            var expectedResult = new UserResult
             {
                 Speed = 0,
                 Accuracy = 0f
             };
 
             // act
-            TestResult result = _calcService.CalculatePerformance<TestResult>(resourse,
+            var result = _calcService.CalculatePerformance(resourse,
                 mistakesCount,
                 duration);
 

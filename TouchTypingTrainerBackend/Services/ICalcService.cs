@@ -14,9 +14,8 @@ namespace TouchTypingTrainerBackend.Services
         /// <param name="resourse">Text set resourse.</param>
         /// <param name="mistakesCount">Count of mistakes.</param>
         /// <param name="duration">Typing duration.</param>
-        public T CalculatePerformance<T>(string resourse,
+        public UserResult CalculatePerformance(string resourse,
             int mistakesCount,
-            int duration)
-            where T : IUserResult, new();
+            int duration);
     }
 }

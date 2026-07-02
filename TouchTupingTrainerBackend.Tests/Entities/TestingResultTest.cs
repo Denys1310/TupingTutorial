@@ -1,8 +1,3 @@
-using System.Data;
-using System.Data.Common;
-using Moq;
-using TouchTypingTrainerBackend.Entities;
-
 namespace TouchTupingTrainerBackend.Tests.Entities
 {
     public class ResultTest

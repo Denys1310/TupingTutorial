@@ -12,16 +12,15 @@ var connectionString = builder.Configuration.GetConnectionString("TypingTutorial
 builder.Services.AddScoped<ISprocHelper, SprocHelper>(p =>
     new SprocHelper(connectionString));
 builder.Services.AddScoped<ICourseRepository, CourseRepository>();
-builder.Services.AddScoped<ITutorialService, TutorialService>();
 builder.Services.AddScoped<IUserResultRepository, UserResultRepository>();
 builder.Services.AddScoped<IProgressRepository, ProgressRepository>();
 builder.Services.AddScoped<ITestRepository, TestRepository>();
 
 builder.Services.AddMediatR(cfg =>
-    cfg.RegisterServicesFromAssembly(typeof(TestService).Assembly));
+    cfg.RegisterServicesFromAssembly(typeof(CalcService).Assembly));
 
 builder.Services.AddTransient<ICalcService, CalcService>();
-builder.Services.AddTransient<IUserService, UserService>();
+//builder.Services.AddTransient<IUserService, UserService>();
 builder.Services.AddScoped<ILayoutRepository, LayoutRepository>();
 
 builder.Services.AddCors(options =>

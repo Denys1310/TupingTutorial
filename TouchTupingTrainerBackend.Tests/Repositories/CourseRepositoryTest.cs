@@ -1,12 +1,4 @@
-﻿using FluentAssertions;
-using Microsoft.Data.SqlClient;
-using Moq;
-using System.Data.Common;
-using TouchTypingTrainerBackend.Entities;
-using TouchTypingTrainerBackend.Helpers;
-using TouchTypingTrainerBackend.Repositories;
-
-namespace TouchTupingTrainerBackend.Tests.Repositories
+﻿namespace TouchTupingTrainerBackend.Tests.Repositories
 {
     public class CourseRepositoryTest
     {
@@ -167,7 +159,7 @@ namespace TouchTupingTrainerBackend.Tests.Repositories
                     { "StudySet", "fj jf fj fj jf fj ffjf fjjf jfjj" },
                     { "LessonFID", 1 }
                 }
-            };                         
+            };
 
             // act
 

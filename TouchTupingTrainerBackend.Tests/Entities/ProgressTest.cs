@@ -1,7 +1,3 @@
-using System.Data.Common;
-using Moq;
-using TouchTypingTrainerBackend.Entities;
-
 namespace TouchTupingTrainerBackend.Tests.Entities
 {
     public class ProgressTest

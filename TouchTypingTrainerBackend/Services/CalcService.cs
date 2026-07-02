@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.TagHelpers;
-using TouchTypingTrainerBackend.Models;
+﻿using TouchTypingTrainerBackend.Models;
 
 namespace TouchTypingTrainerBackend.Services
 {
@@ -10,12 +8,11 @@ namespace TouchTypingTrainerBackend.Services
     public class CalcService : ICalcService
     {
         /// <inheritdoc/>
-        public T CalculatePerformance<T>(string resourse,
+        public UserResult CalculatePerformance(string resourse,
             int mistakesCount,
             int duration)
-            where T : IUserResult, new()
         {
-            T result = new T();
+            var result = new UserResult();
 
             try
             {

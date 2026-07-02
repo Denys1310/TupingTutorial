@@ -1,26 +1,18 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using TouchTypingTrainerBackend.Services;
+namespace TouchTypingTrainerBackend.Controllers;
 
-namespace TouchTypingTrainerBackend.Controllers
+[Authorize]
+[Route("api/[controller]")]
+[ApiController]
+public class UserController(IMediator _mediator) : ControllerBase
 {
-    [Authorize]
-    [Route("api/[controller]")]
-    [ApiController]
-    public class UserController : ControllerBase
+
+    [HttpGet("get-email")]
+    public async Task<IActionResult> GetUserEmail()
     {
-        readonly private IUserService _userService;
+        var email = await _mediator.Send(new GetUserEmail());
 
-        public UserController(IUserService userService)
-        {
-            _userService = userService;
-        }
-
-        [HttpGet("get-email")]
-        public IActionResult GetUserEmail()
-        {
-            return Ok(_userService.GetUserEmail());
-        }
+        return Ok(email);
     }
 }
