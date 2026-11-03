@@ -1,4 +1,5 @@
-﻿using Microsoft.Data.SqlClient;
+﻿
+using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
 using System.Data;
 using System.Data.Common;
@@ -38,7 +39,10 @@ namespace TouchTypingTrainerBackend.Helpers
         public async Task<DbDataReader> ExecuteReaderAsync(string sprocName,
             SqlParameter[] parameters)
         {
-            await _cnn.OpenAsync();
+            if (_cnn.State != ConnectionState.Open)
+            {
+                await _cnn.OpenAsync();
+            }
 
             _cd = _cnn.CreateCommand();
             _cd.CommandType = CommandType.StoredProcedure;
@@ -49,14 +53,18 @@ namespace TouchTypingTrainerBackend.Helpers
                 _cd.Parameters.AddRange(parameters);
             }
 
-            return await _cd.ExecuteReaderAsync();
+            _rd = await _cd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            return _rd;
         }
 
         /// <inheritdoc />
         public async Task ExecuteNonQueryAsync(string sprocName,
             SqlParameter[] parameters)
         {
-            await _cnn.OpenAsync();
+            if (_cnn.State != ConnectionState.Open)
+            {
+                await _cnn.OpenAsync();
+            }
 
             _cd = _cnn.CreateCommand();
             _cd.CommandType = CommandType.StoredProcedure;
@@ -68,6 +76,7 @@ namespace TouchTypingTrainerBackend.Helpers
             }
 
             await _cd.ExecuteNonQueryAsync();
+            await _cnn.CloseAsync();
         }
 
         /// <inheritdoc />

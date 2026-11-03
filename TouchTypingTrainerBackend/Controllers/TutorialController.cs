@@ -90,6 +90,7 @@ public class TutorialController(IMediator _mediator) : ControllerBase
         {
             Accuracy = result.Accuracy,
             Speed = result.Speed,
+            ExerciseId = request.Exercise.Id,
             Exercise = new Exercise()
             {
                 Id = request.Exercise.Id

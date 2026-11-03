@@ -1,9 +1,15 @@
 ﻿namespace TouchTypingTrainerBackend.Features.Handlers;
 
+/// <summary>
+/// Handles retrieving the user's current exercise.
+/// </summary>
 public class GetCurrentExerciseHandler(
     IProgressRepository _repo)
     : IRequestHandler<GetCurrentExercise, Exercise>
 {
+    /// <summary>
+    /// Handles the request to retrieve user's current exercise.
+    /// </summary>
     public async Task<Exercise> Handle(GetCurrentExercise request, CancellationToken cancellationToken)
     {
         var result = new Exercise();

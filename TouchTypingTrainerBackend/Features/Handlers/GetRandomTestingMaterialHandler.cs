@@ -1,15 +1,15 @@
-﻿using MediatR;
-using System.Runtime.InteropServices;
-using TouchTypingTrainerBackend.Entities;
-using TouchTypingTrainerBackend.Features.Requests;
-using TouchTypingTrainerBackend.Repositories;
+﻿namespace TouchTypingTrainerBackend.Features.Handlers;
 
-namespace TouchTypingTrainerBackend.Features.Handlers;
-
+/// <summary>
+/// Handles retrieving a random test set.
+/// </summary>
 public class GetRandomTestingMaterialHandler(
     ITestRepository _repo) 
     : IRequestHandler<GetRandomTestingMaterial, TestingMaterial>
 {
+    /// <summary>
+    /// Handles the request to retrieve a random test set.
+    /// </summary>
     public async Task<TestingMaterial> Handle(GetRandomTestingMaterial request, CancellationToken cancellationToken)
     {
         var materials = await _repo.GetTestingMaterialsAsync(request.LayoutId);

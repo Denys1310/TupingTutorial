@@ -1,5 +1,8 @@
 ﻿namespace TouchTypingTrainerBackend.Features.Requests;
 
+/// <summary>
+/// Represents a request to retrieve the current user exercise.
+/// </summary>
 public class GetCurrentExercise : IRequest<Exercise>
 {
     public string UserId { get; private set; }

@@ -1,5 +1,8 @@
 ﻿namespace TouchTypingTrainerBackend.Features.Requests;
 
+/// <summary>
+/// Represents a request to insert or update course progress for specified user.
+/// </summary>
 public class UpsertUserCourseProgress : IRequest
 {
     public string UserId { get; private set; }
