@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
-using System.Data.Common;
+using Microsoft.AspNetCore.Identity;
 
 namespace TouchTypingTrainerBackend.Entities
 {
@@ -57,23 +56,5 @@ namespace TouchTypingTrainerBackend.Entities
         /// Related to progress user.
         /// </summary>
         public IdentityUser User { get; set; }
-
-        /// <summary>
-        /// Maps an user course progress.
-        /// </summary>
-        /// <param name="dr">A reader.</param>
-        /// <returns>Mapped UserCourseProgress.</returns>
-        public static Progress Map(DbDataReader dr)
-        {
-            return new Progress
-            {
-                Id = dr.GetInt32(dr.GetOrdinal("UserCourseProgress_UID")),
-                IsCompleted = dr.GetBoolean(dr.GetOrdinal("IsCompleted")),
-                CurrentExerciseId = dr.GetInt32(dr.GetOrdinal("CurrentExerciseFID")),
-                CurrentLessonId = dr.GetInt32(dr.GetOrdinal("CurrentLessonFID")),
-                CourseId = dr.GetInt32(dr.GetOrdinal("CourseFID")),
-                UserFID = dr.GetString(dr.GetOrdinal("UserFID"))
-            };
-        }
     }
 }

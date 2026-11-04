@@ -14,3 +14,4 @@ global using TouchTypingTrainerBackend.Models;
 global using MediatR;
 global using TouchTypingTrainerBackend.Controllers;
 global using Microsoft.AspNetCore.Mvc;
+global using TouchTypingTrainerBackend.Mappers;

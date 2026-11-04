@@ -1,8 +1,8 @@
-﻿using System.Data.Common;
+using System.Data.Common;
 
-namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
-    public class CourseTest
+    public class CourseMapperTest
     {
         [Fact]
         public void Map_ShouldReturnMappedCourse()
@@ -36,7 +36,7 @@ namespace TouchTupingTrainerBackend.Tests.Entities
                 .Returns(expectedLayoutId);
 
             // act
-            var course = Course.Map(rm.Object);
+            var course = CourseMapper.Map(rm.Object);
 
             // assert
             Assert.Equal(expectedId, course.Id);

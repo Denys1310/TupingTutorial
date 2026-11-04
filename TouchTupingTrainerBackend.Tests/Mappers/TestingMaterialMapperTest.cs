@@ -1,6 +1,6 @@
-﻿namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
-    public class TestingMaterialTest
+    public class TestingMaterialMapperTest
     {
         [Fact]
         public void Map_ShouldReturnMappedTestingMaterial()
@@ -22,7 +22,7 @@
                 .Returns(expectedText);
 
             // Act
-            var testingMaterial = TestingMaterial.Map(rm.Object);
+            var testingMaterial = TestingMaterialMapper.Map(rm.Object);
 
             // Assert
             Assert.Equal(expectedId, testingMaterial.Id);

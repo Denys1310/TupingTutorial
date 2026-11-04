@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
 using TouchTypingTrainerBackend.Entities;
 using TouchTypingTrainerBackend.Helpers;
@@ -42,7 +42,7 @@ namespace TouchTypingTrainerBackend.Repositories
             }
 
             await dr.ReadAsync();
-            var exercise = Exercise.Map(dr);
+            var exercise = ExerciseMapper.Map(dr);
 
             return exercise;
         }
@@ -82,7 +82,7 @@ namespace TouchTypingTrainerBackend.Repositories
 
             while (await dr.ReadAsync())
             {
-                var course = Course.Map(dr);
+                var course = CourseMapper.Map(dr);
                 courses.Add(course);
             }
 
@@ -109,7 +109,7 @@ namespace TouchTypingTrainerBackend.Repositories
             }
 
             await dr.ReadAsync();
-            var exercise = Exercise.Map(dr);
+            var exercise = ExerciseMapper.Map(dr);
 
             return exercise;
         }

@@ -1,4 +1,4 @@
-namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
     public class ResultTest
     {
@@ -34,7 +34,7 @@ namespace TouchTupingTrainerBackend.Tests.Entities
                 .Returns(expectedCreatedAt);
 
             // Act
-            var userResult = TestingResult.Map(rm.Object);
+            var userResult = TestingResultMapper.Map(rm.Object);
 
             // Assert
             Assert.Equal(expectedId, userResult.Id);

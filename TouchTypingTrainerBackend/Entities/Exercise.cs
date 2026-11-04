@@ -1,5 +1,3 @@
-﻿using System.Data.Common;
-
 namespace TouchTypingTrainerBackend.Entities
 {
     /// <summary>
@@ -31,32 +29,5 @@ namespace TouchTypingTrainerBackend.Entities
         /// Related to exercise lesson.
         /// </summary>
         public Lesson? Lesson { get; set; }
-
-        /// <summary>
-        /// Maps an exercise.
-        /// </summary>
-        /// <param name="dr">A reader.</param>
-        /// <returns>Mapped exercise.</returns>
-        public static Exercise Map(DbDataReader dr)
-        {
-            string titleColumn = "Title";
-
-            try
-            {
-                dr.GetOrdinal(titleColumn);
-            }
-            catch(IndexOutOfRangeException) 
-            {
-                titleColumn = "Exercise_Title";
-            }
-
-            return new Exercise
-            {
-                Id = dr.GetInt32(dr.GetOrdinal("Exercise_UID")),
-                Title = dr.GetString(dr.GetOrdinal(titleColumn)),
-                StudySet = dr.GetString(dr.GetOrdinal("StudySet")),
-                LessonId = dr.GetInt32(dr.GetOrdinal("LessonFID"))
-            };
-        }
     }
 }

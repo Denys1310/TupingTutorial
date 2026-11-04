@@ -1,6 +1,6 @@
-namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
-    public class ProgressTest
+    public class ProgressMapperTest
     {
         [Fact]
         public void Map_ShouldReturnMappedUserCourseProgress()
@@ -46,7 +46,7 @@ namespace TouchTupingTrainerBackend.Tests.Entities
                 .Returns(expectedUserId);
 
             // Act
-            var progress = Progress.Map(rm.Object);
+            var progress = ProgressMapper.Map(rm.Object);
 
             // Assert
             Assert.Equal(expectedId, progress.Id);

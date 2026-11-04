@@ -1,6 +1,6 @@
-﻿namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
-    public class ExerciseTest
+    public class ExerciseMapperTest
     {
         [Fact]
         public void Map_ShouldReturnMappedExercise()
@@ -34,7 +34,7 @@
                 .Returns(expectedLessonId);
 
             // Act
-            var exercise = Exercise.Map(rm.Object);
+            var exercise = ExerciseMapper.Map(rm.Object);
 
             // Assert
             Assert.Equal(expectedId, exercise.Id);

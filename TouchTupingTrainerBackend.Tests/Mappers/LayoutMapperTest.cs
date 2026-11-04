@@ -1,6 +1,6 @@
-﻿namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
-    public class LayoutTest
+    public class LayoutMapperTest
     {
         [Fact]
         public void Map_ShouldReturnAMappedLayout()
@@ -22,7 +22,7 @@
                 .Returns(expectedName);
 
             // act
-            var result = Layout.Map(drMock.Object);
+            var result = LayoutMapper.Map(drMock.Object);
 
             // assert
             Assert.Equal(expectedId, result.LayoutId);

@@ -1,6 +1,6 @@
-namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
-    public class GroupTest
+    public class GroupMapperTest
     {
         [Fact]
         public void Map_ShouldReturnMappedGroup()
@@ -22,7 +22,7 @@ namespace TouchTupingTrainerBackend.Tests.Entities
                 .Returns(expectedName);
 
             // Act
-            var group = Group.Map(rm.Object);
+            var group = GroupMapper.Map(rm.Object);
 
             // Assert
             Assert.Equal(expectedId, group.Id);

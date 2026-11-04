@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using TouchTypingTrainerBackend.Entities;
 using TouchTypingTrainerBackend.Helpers;
 
@@ -39,7 +39,7 @@ namespace TouchTypingTrainerBackend.Repositories
 
             while (await dr.ReadAsync())
             {
-                var result = LearningResult.Map(dr);
+                var result = LearningResultMapper.Map(dr);
                 results.Add(result);
             }
             return results;
@@ -61,7 +61,7 @@ namespace TouchTypingTrainerBackend.Repositories
 
             while (await dr.ReadAsync())
             {
-                var result = TestingResult.Map(dr);
+                var result = TestingResultMapper.Map(dr);
                 results.Add(result);
             }
             return results;

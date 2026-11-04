@@ -1,6 +1,6 @@
-namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
-    public class LearningResultTest
+    public class LearningResultMapperTest
     {
         [Fact]
         public void Map_ShouldReturnMappedUserResult()
@@ -40,7 +40,7 @@ namespace TouchTupingTrainerBackend.Tests.Entities
                 .Returns(expectedCreatedAt);
 
             // Act
-            var userResult = LearningResult.Map(rm.Object);
+            var userResult = LearningResultMapper.Map(rm.Object);
 
             // Assert
             Assert.Equal(expectedId, userResult.Id);

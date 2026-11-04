@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using TouchTypingTrainerBackend.Entities;
 using TouchTypingTrainerBackend.Helpers;
 
@@ -43,7 +43,7 @@ namespace TouchTypingTrainerBackend.Repositories
 
             while (dr.Read())
             {
-                var courseLayout = LayoutKey.Map(dr);
+                var courseLayout = LayoutKeyMapper.Map(dr);
                 courseLayouts.Add(courseLayout);
             }
 
@@ -66,7 +66,7 @@ namespace TouchTypingTrainerBackend.Repositories
 
             while (dr.Read())
             {
-                var layout = Layout.Map(dr);
+                var layout = LayoutMapper.Map(dr);
                 layouts.Add(layout);
             }
 

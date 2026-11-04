@@ -1,6 +1,6 @@
-﻿namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
-    public class LayoutKeyTest
+    public class LayoutKeyMapperTest
     {
         [Fact]
         public void Map_ShouldReturnAMappedLayoutKey()
@@ -31,7 +31,7 @@
                 .Returns(shiftValue);
 
             // act
-            var result = LayoutKey.Map(drMock.Object);
+            var result = LayoutKeyMapper.Map(drMock.Object);
 
             // assert
             Assert.Equal(expectedIndex, result.Index);

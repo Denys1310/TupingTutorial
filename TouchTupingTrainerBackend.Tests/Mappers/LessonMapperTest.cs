@@ -1,6 +1,6 @@
-﻿namespace TouchTupingTrainerBackend.Tests.Entities
+namespace TouchTupingTrainerBackend.Tests.Mappers
 {
-    public class LessonTest
+    public class LessonMapperTest
     {
         [Fact]
         public void Map_ShouldReturnMappedLesson()
@@ -34,7 +34,7 @@
                 .Returns(expectedCourseId);
 
             // Act
-            var lesson = Lesson.Map(rm.Object);
+            var lesson = LessonMapper.Map(rm.Object);
 
             // Assert
             Assert.Equal(expectedId, lesson.Id);
