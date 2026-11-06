@@ -1,43 +1,68 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace TouchTypingTrainerBackend.Models
 {
     /// <summary>
     /// Client request model for AdaptiveExerciseCreateRequest.
     /// </summary>
-    public class AdaptiveExerciseCreateRequest
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    public class AdaptiveExerciseCreateRequest : IValidatableObject
     {
         /// <summary>
         /// Study Set.
         /// </summary>
+        [Required]
         public string StudySet { get; set; } = null!;
 
         /// <summary>
         /// Layout Id.
         /// </summary>
+        [Range(1, int.MaxValue)]
         public int LayoutId { get; set; }
 
         /// <summary>
         /// Strategy.
         /// </summary>
+        [Required, StringLength(50)]
         public string Strategy { get; set; } = null!;
 
         /// <summary>
         /// Strategy Version.
         /// </summary>
+        [Required, StringLength(30)]
         public string StrategyVersion { get; set; } = null!;
 
         /// <summary>
-        /// Raw JSON object or array. Future response mapping must parse this into a JSON value, not serialize the string again.
+        /// JSON object or array; passed to SQL as raw JSON text without serializing it again.
         /// </summary>
-        public string TargetCharacters { get; set; } = null!;
+        public JsonElement TargetCharacters { get; set; }
 
         /// <summary>
-        /// Raw JSON object or array; use the same mapping strategy as TargetCharacters.
+        /// JSON object or array, without an application-specific schema.
         /// </summary>
-        public string TargetCombinations { get; set; } = null!;
+        public JsonElement TargetCombinations { get; set; }
 
         /// <summary>
-        /// Raw JSON object or array; use the same mapping strategy as TargetCharacters.
+        /// JSON object or array, without an application-specific schema.
         /// </summary>
-        public string GenerationParameters { get; set; } = null!;
+        public JsonElement GenerationParameters { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            foreach (var field in new[]
+            {
+                (nameof(TargetCharacters), TargetCharacters),
+                (nameof(TargetCombinations), TargetCombinations),
+                (nameof(GenerationParameters), GenerationParameters)
+            })
+            {
+                if (field.Item2.ValueKind != JsonValueKind.Object && field.Item2.ValueKind != JsonValueKind.Array)
+                {
+                    yield return new ValidationResult("A JSON object or array is required.", new[] { field.Item1 });
+                }
+            }
+        }
     }
 }

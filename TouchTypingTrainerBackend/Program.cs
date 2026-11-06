@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
+using System.Text.Json;
 using TouchTypingTrainerBackend.Data;
 using TouchTypingTrainerBackend.Helpers;
 using TouchTypingTrainerBackend.Repositories;
@@ -36,7 +38,24 @@ builder.Services.AddCors(options =>
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        Description = "Identity access token returned by /login?useCookies=false."
+    });
+    options.OperationFilter<AdaptiveSwaggerOperationFilter>();
+    options.MapType<JsonElement>(() => new OpenApiSchema
+    {
+        OneOf = new List<OpenApiSchema>
+        {
+            new() { Type = "object", AdditionalPropertiesAllowed = true },
+            new() { Type = "array", Items = new OpenApiSchema() }
+        }
+    });
+});
 
 builder.Services.AddDbContext<UserDbContext>(options =>
 {

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace TouchTypingTrainerBackend.Models
 {
     /// <summary>
@@ -8,6 +10,7 @@ namespace TouchTypingTrainerBackend.Models
         /// <summary>
         /// Identifier of an existing adaptive exercise.
         /// </summary>
+        [Range(1, int.MaxValue)]
         public int Id { get; set; }
     }
 }

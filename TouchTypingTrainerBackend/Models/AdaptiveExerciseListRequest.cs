@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace TouchTypingTrainerBackend.Models
 {
     /// <summary>
@@ -8,6 +10,7 @@ namespace TouchTypingTrainerBackend.Models
         /// <summary>
         /// Optional layout filter; null selects all layouts for the current user.
         /// </summary>
+        [Range(1, int.MaxValue)]
         public int? LayoutId { get; set; }
     }
 }
