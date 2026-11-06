@@ -15,6 +15,9 @@ builder.Services.AddScoped<ICourseRepository, CourseRepository>();
 builder.Services.AddScoped<IUserResultRepository, UserResultRepository>();
 builder.Services.AddScoped<IProgressRepository, ProgressRepository>();
 builder.Services.AddScoped<ITestRepository, TestRepository>();
+builder.Services.AddScoped<IAdaptiveExerciseRepository, AdaptiveExerciseRepository>();
+builder.Services.AddScoped<IAdaptiveExerciseResultRepository, AdaptiveExerciseResultRepository>();
+builder.Services.AddScoped<ISkillStatisticsRepository, SkillStatisticsRepository>();
 
 builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(CalcService).Assembly));
