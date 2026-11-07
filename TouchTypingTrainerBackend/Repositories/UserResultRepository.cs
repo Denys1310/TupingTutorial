@@ -84,7 +84,12 @@ namespace TouchTypingTrainerBackend.Repositories
                 new SqlParameter("@ExerciseId", result.ExerciseId)
             };
 
-            await _sh.ExecuteNonQueryAsync(sprocName, parameters);
+            using var dr = await _sh.ExecuteReaderAsync(sprocName, parameters);
+            if (!await dr.ReadAsync())
+                throw new InvalidOperationException("User result insertion did not return an Id.");
+            if (dr.GetValue(dr.GetOrdinal("Id")) is not int id || id <= 0)
+                throw new InvalidOperationException("User result insertion returned an invalid Id.");
+            result.Id = id;
         }
 
         /// <inheritdoc />
@@ -104,7 +109,12 @@ namespace TouchTypingTrainerBackend.Repositories
                 new SqlParameter("@TestingMaterialId", testId)
             };
 
-            await _sh.ExecuteNonQueryAsync(sprocName, parameters);
+            using var dr = await _sh.ExecuteReaderAsync(sprocName, parameters);
+            if (!await dr.ReadAsync())
+                throw new InvalidOperationException("User result insertion did not return an Id.");
+            if (dr.GetValue(dr.GetOrdinal("Id")) is not int id || id <= 0)
+                throw new InvalidOperationException("User result insertion returned an invalid Id.");
+            result.Id = id;
         }
     }
 }

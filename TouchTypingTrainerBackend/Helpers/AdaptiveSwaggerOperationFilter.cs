@@ -12,7 +12,8 @@ public class AdaptiveSwaggerOperationFilter : IOperationFilter
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
         var controller = context.MethodInfo.DeclaringType;
-        if (controller != typeof(AdaptiveExercisesController) && controller != typeof(AdaptiveLearningController))
+        if (controller != typeof(AdaptiveExercisesController) && controller != typeof(AdaptiveLearningController)
+            && controller != typeof(TypingTelemetryController))
         {
             return;
         }

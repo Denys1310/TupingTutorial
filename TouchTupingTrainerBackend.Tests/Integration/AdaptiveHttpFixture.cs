@@ -21,6 +21,7 @@ namespace TouchTupingTrainerBackend.Tests.Integration;
 /// </summary>
 public class AdaptiveHttpFixture : IAsyncLifetime
 {
+    public Mock<ITypingTelemetryRepository> Telemetry { get; } = new(MockBehavior.Strict);
     private WebApplication _app = null!;
     private Uri _address = null!;
     private int _exerciseId = 10;
@@ -104,6 +105,7 @@ public class AdaptiveHttpFixture : IAsyncLifetime
         builder.Services.AddSingleton(exercises.Object);
         builder.Services.AddSingleton(results.Object);
         builder.Services.AddSingleton(statistics.Object);
+        builder.Services.AddSingleton(Telemetry.Object);
         builder.Services.AddControllers().AddApplicationPart(typeof(AdaptiveExercisesController).Assembly);
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(options =>

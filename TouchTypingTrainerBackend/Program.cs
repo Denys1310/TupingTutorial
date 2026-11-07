@@ -20,6 +20,7 @@ builder.Services.AddScoped<ITestRepository, TestRepository>();
 builder.Services.AddScoped<IAdaptiveExerciseRepository, AdaptiveExerciseRepository>();
 builder.Services.AddScoped<IAdaptiveExerciseResultRepository, AdaptiveExerciseResultRepository>();
 builder.Services.AddScoped<ISkillStatisticsRepository, SkillStatisticsRepository>();
+builder.Services.AddScoped<ITypingTelemetryRepository, TypingTelemetryRepository>();
 
 builder.Services.AddMediatR(cfg =>
     cfg.RegisterServicesFromAssembly(typeof(CalcService).Assembly));
