@@ -65,6 +65,25 @@ public class TypingTelemetryValidationTest
         Assert.True(IsValid(input));
     }
 
+    [Fact]
+    public void Batch_PreservesMultipleMistakesAtTheSamePosition()
+    {
+        var batch = new TypingEventsInsertRequest { Events = new()
+        {
+            new() { SequenceNumber = 0, Position = 0, ExpectedCharacter = "п", ActualCharacter = "п", ElapsedMs = 100 },
+            new() { SequenceNumber = 1, Position = 1, ExpectedCharacter = "р", ActualCharacter = "и", ElapsedMs = 200 },
+            new() { SequenceNumber = 2, Position = 1, ExpectedCharacter = "р", ActualCharacter = "т", ElapsedMs = 300 },
+            new() { SequenceNumber = 3, Position = 1, ExpectedCharacter = "р", ActualCharacter = "р", ElapsedMs = 400 },
+            new() { SequenceNumber = 4, Position = 2, ExpectedCharacter = "и", ActualCharacter = "и", ElapsedMs = 500 }
+        } };
+
+        Assert.True(IsValid(batch));
+        var restored = JsonSerializer.Deserialize<TypingEventsInsertRequest>(JsonSerializer.Serialize(batch))!;
+        Assert.Equal(new[] { 0, 1, 1, 1, 2 }, restored.Events.Select(e => e.Position));
+        Assert.Equal(new[] { "п", "и", "т", "р", "и" }, restored.Events.Select(e => e.ActualCharacter));
+        Assert.Equal(5, restored.Events.Select(e => e.SequenceNumber).Distinct().Count());
+    }
+
     [Theory]
     [InlineData("null")]
     [InlineData("empty")]

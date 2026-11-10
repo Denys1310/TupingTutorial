@@ -70,6 +70,54 @@ public class TypingTelemetryRepository(ISprocHelper _sh) : ITypingTelemetryRepos
         return events;
     }
 
+    public async Task<RegularTypingTelemetryBatch> GetRegularTypingTelemetryBatchAsync(string userId, int layoutId,
+        int afterSessionId = 0, int batchSize = 100, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        if (layoutId <= 0) throw new ArgumentOutOfRangeException(nameof(layoutId));
+        if (afterSessionId < 0) throw new ArgumentOutOfRangeException(nameof(afterSessionId));
+        if (batchSize is < 1 or > 1000) throw new ArgumentOutOfRangeException(nameof(batchSize));
+        cancellationToken.ThrowIfCancellationRequested();
+        // ISprocHelper has no command cancellation parameter. Row reads can be cancelled.
+        using var dr = await _sh.ExecuteReaderAsync("dbo.SelectRegularTypingTelemetryBatch", new[]
+        {
+            UserParameter(userId),
+            new SqlParameter("@LayoutId", SqlDbType.Int) { Value = layoutId },
+            new SqlParameter("@AfterSessionId", SqlDbType.Int) { Value = afterSessionId },
+            new SqlParameter("@BatchSize", SqlDbType.Int) { Value = batchSize }
+        });
+        var sessions = new List<RegularTypingSessionTelemetry>();
+        while (await dr.ReadAsync(cancellationToken))
+        {
+            var sessionId = dr.GetInt32(dr.GetOrdinal("SessionId"));
+            if (sessions.Count == 0 || sessions[^1].Session.Id != sessionId)
+            {
+                sessions.Add(new RegularTypingSessionTelemetry
+                {
+                    ResultType = dr.GetByte(dr.GetOrdinal("ResultType")),
+                    Session = new TypingSessionContext
+                    {
+                        Id = sessionId,
+                        UserResultId = dr.GetInt32(dr.GetOrdinal("UserResultId")),
+                        LayoutId = dr.GetInt32(dr.GetOrdinal("LayoutId")),
+                        StartedAt = dr.GetDateTime(dr.GetOrdinal("StartedAt")),
+                        CompletedAt = dr.GetDateTime(dr.GetOrdinal("CompletedAt")),
+                        DurationMs = dr.GetInt64(dr.GetOrdinal("DurationMs")),
+                        TextSnapshot = dr.GetString(dr.GetOrdinal("TextSnapshot"))
+                    }
+                });
+            }
+            sessions[^1].Events.Add(TypingEventMapper.Map(dr));
+        }
+        var batch = new RegularTypingTelemetryBatch
+        {
+            NextAfterSessionId = sessions.Count == 0 ? afterSessionId : sessions[^1].Session.Id,
+            MayHaveMore = sessions.Count == batchSize
+        };
+        batch.Sessions.AddRange(sessions);
+        return batch;
+    }
+
     private static SqlParameter UserParameter(string userId) =>
         new("@UserId", SqlDbType.NVarChar, 450) { Value = userId };
 }

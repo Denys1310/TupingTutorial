@@ -62,7 +62,7 @@ BEGIN
     IF @Scenario = 5 EXEC dbo.InsertTypingEvents @SessionId, @UserId, @Json;
     IF @Scenario = 6 EXEC dbo.InsertTypingEvents @SessionId, @UserId,
       N'[{"SequenceNumber":1,"Position":0,"EventType":0,"ElapsedMs":300}]';
-    IF @Scenario <> 0 THROW 51000, 'Expected rejection did not occur.', 1;
+    IF @Scenario NOT IN (0, 5) THROW 51000, 'Expected rejection did not occur.', 1;
 
     DECLARE @Sessions TABLE (Id int, UserResultId int, AdaptiveExerciseResultId int, LayoutId int,
       StartedAt datetime2(3), CompletedAt datetime2(3), DurationMs bigint, TextSnapshot nvarchar(max));
@@ -101,7 +101,7 @@ BEGIN
   BEGIN CATCH
     DECLARE @Error int = ERROR_NUMBER();
     IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
-    IF @Scenario = 0 OR @Error <> 50000 THROW;
+    IF @Scenario IN (0, 5) OR @Error <> 50000 THROW;
     PRINT CONCAT('PASS rejection scenario ', @Scenario, ' (rolled back)');
   END CATCH;
   SET @Scenario += 1;
