@@ -6,6 +6,7 @@ using TouchTypingTrainerBackend.Data;
 using TouchTypingTrainerBackend.Helpers;
 using TouchTypingTrainerBackend.Repositories;
 using TouchTypingTrainerBackend.Services;
+using TouchTypingTrainerBackend.Services.OpenAI;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("TypingTutorialConnection");
@@ -29,6 +30,8 @@ builder.Services.AddTransient<ICalcService, CalcService>();
 builder.Services.AddTransient<IErrorAnalyzer, ErrorAnalyzer>();
 builder.Services.AddTransient<ISkillProfileBuilder, SkillProfileBuilder>();
 builder.Services.AddTransient<IAdaptationEngine, AdaptationEngine>();
+builder.Services.AddTransient<IBatchGenerationValidator, BatchGenerationValidator>();
+builder.Services.AddOpenAIBatchGeneration(builder.Configuration);
 builder.Services.AddScoped<IRegularSkillProfileRebuilder, RegularSkillProfileRebuilder>();
 //builder.Services.AddTransient<IUserService, UserService>();
 builder.Services.AddScoped<ILayoutRepository, LayoutRepository>();
