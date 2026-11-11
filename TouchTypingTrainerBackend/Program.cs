@@ -28,6 +28,7 @@ builder.Services.AddMediatR(cfg =>
 builder.Services.AddTransient<ICalcService, CalcService>();
 builder.Services.AddTransient<IErrorAnalyzer, ErrorAnalyzer>();
 builder.Services.AddTransient<ISkillProfileBuilder, SkillProfileBuilder>();
+builder.Services.AddTransient<IAdaptationEngine, AdaptationEngine>();
 builder.Services.AddScoped<IRegularSkillProfileRebuilder, RegularSkillProfileRebuilder>();
 //builder.Services.AddTransient<IUserService, UserService>();
 builder.Services.AddScoped<ILayoutRepository, LayoutRepository>();
