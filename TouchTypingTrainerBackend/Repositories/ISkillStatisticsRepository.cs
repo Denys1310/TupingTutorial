@@ -1,3 +1,5 @@
+using TouchTypingTrainerBackend.Models;
+
 namespace TouchTypingTrainerBackend.Repositories
 {
     /// <summary>
@@ -5,6 +7,11 @@ namespace TouchTypingTrainerBackend.Repositories
     /// </summary>
     public interface ISkillStatisticsRepository
     {
+        /// <summary>Replaces all regular sources and stores a complete snapshot using optimistic concurrency.</summary>
+        Task<RegularSkillProfilePersistenceResult> ReplaceRegularSkillProfileAsync(string userId, int layoutId,
+            AggregatedSkillProfile profile, string algorithmVersion, int expectedSnapshotId,
+            CancellationToken cancellationToken = default);
+
         /// <summary>
         /// Calls dbo.SelectUserCharacterSkills for the supplied user.
         /// </summary>
