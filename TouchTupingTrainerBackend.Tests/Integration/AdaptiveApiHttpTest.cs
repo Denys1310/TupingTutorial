@@ -241,6 +241,6 @@ public class AdaptiveApiHttpTest(AdaptiveHttpFixture fixture) : IClassFixture<Ad
                 operationCount++;
             }
         }
-        Assert.Equal(9, operationCount);
+        Assert.Equal(12, operationCount);
     }
 }

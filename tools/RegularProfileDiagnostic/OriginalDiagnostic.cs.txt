@@ -1,0 +1,69 @@
+// TEMPORARY DIAGNOSTIC ONLY. Never constructs API or generation services.
+using Microsoft.Data.SqlClient;
+using System.Security.Cryptography;
+using System.Text;
+using TouchTypingTrainerBackend.Helpers;
+using TouchTypingTrainerBackend.Repositories;
+using TouchTypingTrainerBackend.Services;
+const string original = "TypingTutorial", copy = "TypingTutorial_ProfileDiag_20261113";
+string Connection(string db) => new SqlConnectionStringBuilder { DataSource=@"(localdb)\mssqllocaldb", InitialCatalog=db, IntegratedSecurity=true, TrustServerCertificate=true }.ConnectionString;
+async Task<string> Scalar(string db,string sql) { await using var c=new SqlConnection(Connection(db)); await c.OpenAsync(); await using var cmd=new SqlCommand(sql,c); return Convert.ToString(await cmd.ExecuteScalarAsync())??""; }
+string Hash(string s)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)));
+async Task<Dictionary<string,string>> Fingerprints(string db) {
+ var result=new Dictionary<string,string>();
+ await using var c=new SqlConnection(Connection(db)); await c.OpenAsync();
+ var tables=new List<string>();
+ await using(var cmd=new SqlCommand("SELECT QUOTENAME(SCHEMA_NAME(schema_id))+'.'+QUOTENAME(name) FROM sys.tables ORDER BY object_id",c))
+ await using(var r=await cmd.ExecuteReaderAsync()){while(await r.ReadAsync())tables.Add(r.GetString(0));}
+ foreach(var t in tables) result[t]=Hash(await Scalar(db,$"SELECT (SELECT * FROM {t} FOR JSON PATH, INCLUDE_NULL_VALUES)"));
+ return result;
+}
+async Task Counts(string db) {
+ Console.WriteLine(db);
+ foreach(var id in new[]{13,14}) Console.WriteLine($"Session {id} events="+await Scalar(db,$"SELECT COUNT(*) FROM dbo.TypingEvent WHERE TypingSessionContextId={id}"));
+ Console.WriteLine("Preserved UserResults="+await Scalar(db,"SELECT COUNT(*) FROM dbo.UserResult WHERE UserResult_UID IN (16,17)"));
+ foreach(var table in new[]{"SkillProfileSnapshot","UserCharacterSkill","UserCombinationSkill","UserCharacterConfusion","AdaptiveExerciseBatch"}) Console.WriteLine(table+" rows="+await Scalar(db,$"SELECT COUNT(*) FROM dbo.{table}"));
+}
+var before=await Fingerprints(original); var copyBefore=await Fingerprints(copy);
+Console.WriteLine("Initial all-table data identical="+before.All(p=>copyBefore.GetValueOrDefault(p.Key)==p.Value));
+const string modules="SELECT s.name SchemaName,o.name,m.definition FROM sys.sql_modules m JOIN sys.objects o ON o.object_id=m.object_id JOIN sys.schemas s ON s.schema_id=o.schema_id ORDER BY s.name,o.name FOR JSON PATH";
+const string schema="SELECT s.name SchemaName,t.name TableName,c.*,ty.name TypeName FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id ORDER BY t.object_id,c.column_id FOR JSON PATH";
+Console.WriteLine("Module definitions identical="+(Hash(await Scalar(original,modules))==Hash(await Scalar(copy,modules))));
+Console.WriteLine("Column schemas identical="+(Hash(await Scalar(original,schema))==Hash(await Scalar(copy,schema))));
+await Counts(original); await Counts(copy);
+var definition=await Scalar(copy,"SELECT OBJECT_DEFINITION(OBJECT_ID('dbo.ReplaceRegularSkillProfile'))");
+File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"deployed-procedure.sql"),definition);
+var user=await Scalar(copy,"SELECT TOP(1) r.UserFID FROM dbo.TypingSessionContext s JOIN dbo.UserResult r ON r.UserResult_UID=s.UserResultId WHERE s.Id IN(13,14) GROUP BY r.UserFID HAVING COUNT(*)=2");
+if(string.IsNullOrWhiteSpace(user))throw new Exception("Session user scope mismatch");
+await using var helper=new SprocHelper(Connection(copy));
+var page=await new TypingTelemetryRepository(helper).GetRegularTypingTelemetryBatchAsync(user,1);
+Console.WriteLine($"Diagnostic analysis sessions={page.Sessions.Count} events={page.Sessions.Sum(s=>s.Events.Count)}");
+var profile=new SkillProfileBuilder().Build(new[]{new ErrorAnalyzer().Analyze(page)});
+var json=System.Text.Json.JsonSerializer.Serialize(profile);
+using(var doc=System.Text.Json.JsonDocument.Parse(json))Console.WriteLine("Serialized Sources UTF16 length="+doc.RootElement.GetProperty("Sources").GetRawText().Length);
+await using(var c=new SqlConnection(Connection(copy))) {
+ await c.OpenAsync();
+ foreach(var expr in new[]{"DATALENGTH([value])", "TRY_CONVERT(int,[value])", "TRY_CONVERT(float,[value])"}) {
+ await using var cmd=new SqlCommand($"SELECT {expr} FROM OPENJSON(@json) WHERE [key]='Sources'",c);cmd.Parameters.Add(new SqlParameter("@json",System.Data.SqlDbType.NVarChar,-1){Value=json});
+ try { var value=await cmd.ExecuteScalarAsync();Console.WriteLine(expr+" => "+(value is DBNull?"NULL":value)); }
+ catch(SqlException e){Console.WriteLine($"Read-only Sources expression {expr}: Number={e.Number} State={e.State} Class={e.Class} Message={e.Message}");}
+ }
+ foreach(var length in new[]{4000,4001}) {
+ await using var cmd=new SqlCommand("SELECT TRY_CONVERT(int, REPLICATE(CAST(N'x' AS nvarchar(max)), @length))",c);cmd.Parameters.AddWithValue("@length",length);
+ try{var value=await cmd.ExecuteScalarAsync();Console.WriteLine($"Synthetic length {length} => "+(value is DBNull?"NULL":value));}
+ catch(SqlException e){Console.WriteLine($"Synthetic length {length} => Number={e.Number} State={e.State} Class={e.Class} Message={e.Message}");}
+ }
+}
+var rebuilder=new RegularSkillProfileRebuilder(new TypingTelemetryRepository(helper), new SkillStatisticsRepository(helper),new ErrorAnalyzer(),new SkillProfileBuilder());
+try { var result=await rebuilder.RebuildAsync(user,1,"1"); Console.WriteLine("Rebuild result="+result); }
+catch(SqlException e) {
+ Console.WriteLine($"SqlException Number={e.Number} State={e.State} Class={e.Class} Procedure={e.Procedure} LineNumber={e.LineNumber} Message={e.Message}");
+ foreach(SqlError error in e.Errors)Console.WriteLine($"Error Number={error.Number} State={error.State} Class={error.Class} Procedure={error.Procedure} LineNumber={error.LineNumber} Message={error.Message}");
+ Console.WriteLine(e.StackTrace);
+}
+var after=await Fingerprints(original);var copyAfter=await Fingerprints(copy);
+Console.WriteLine("Original all-table data unchanged="+before.All(p=>after.GetValueOrDefault(p.Key)==p.Value));
+Console.WriteLine("Changed copy tables="+string.Join(",",copyBefore.Where(p=>copyAfter.GetValueOrDefault(p.Key)!=p.Value).Select(p=>p.Key)));
+await Counts(original); await Counts(copy);
+
+

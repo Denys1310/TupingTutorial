@@ -36,14 +36,19 @@ namespace TouchTypingTrainerBackend.Helpers
         }
 
         /// <inheritdoc />
+        public Task<DbDataReader> ExecuteReaderAsync(string sprocName,
+            SqlParameter[] parameters) => ExecuteReaderAsync(sprocName, parameters, CancellationToken.None);
+
+        /// <inheritdoc />
         public async Task<DbDataReader> ExecuteReaderAsync(string sprocName,
-            SqlParameter[] parameters)
+            SqlParameter[] parameters, CancellationToken cancellationToken)
         {
             if (_cnn.State != ConnectionState.Open)
             {
-                await _cnn.OpenAsync();
+                await _cnn.OpenAsync(cancellationToken);
             }
 
+            _cd?.Dispose();
             _cd = _cnn.CreateCommand();
             _cd.CommandType = CommandType.StoredProcedure;
             _cd.CommandText = sprocName;
@@ -53,7 +58,7 @@ namespace TouchTypingTrainerBackend.Helpers
                 _cd.Parameters.AddRange(parameters);
             }
 
-            _rd = await _cd.ExecuteReaderAsync(CommandBehavior.CloseConnection);
+            _rd = await _cd.ExecuteReaderAsync(CommandBehavior.CloseConnection, cancellationToken);
             return _rd;
         }
 

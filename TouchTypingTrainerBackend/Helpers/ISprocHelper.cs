@@ -15,6 +15,9 @@ namespace TouchTypingTrainerBackend.Helpers
         /// <param name="parameters">Sql-parameters.</param>
         Task<DbDataReader> ExecuteReaderAsync(string sprocName, SqlParameter[] parameters);
 
+        /// <summary>Executes a reader with connection/command cancellation.</summary>
+        Task<DbDataReader> ExecuteReaderAsync(string sprocName, SqlParameter[] parameters, CancellationToken cancellationToken);
+
         /// <summary>
         /// Executes parametrized or non-parametrized stored procedure.
         /// </summary>

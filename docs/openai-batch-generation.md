@@ -1,5 +1,7 @@
 # OpenAI adaptive batch generation
 
+For the authenticated generation API, eligibility, transactional batch storage and deployment, see [adaptive-generation.md](adaptive-generation.md). The manual console harness below remains independent of that workflow.
+
 `IBatchExerciseGenerator.GenerateAsync(BatchGenerationRequest, CancellationToken)` generates and validates one complete batch. It does not check eligibility, rebuild profiles, persist results, or expose an endpoint. The future orchestrator owns those responsibilities.
 
 The adapter uses one nonstreaming `POST https://api.openai.com/v1/responses` with `store: false`. No SDK, retry/resilience handler, redirect, fallback, polling or repair request is used. The official .NET Responses example currently marks that surface experimental (`OPENAI001`), so this integration uses the permitted typed `HttpClient` fallback with `System.Text.Json`, without additional packages.
@@ -63,31 +65,42 @@ Only completed responses containing a single completed assistant message with on
 
 Automated tests use only fake HTTP handlers and do not need secrets or network access. Do not add a public test endpoint or place live checks in the test suite.
 
-For an explicit local check, configure secrets above and use a debugger or a private, disposable console harness referencing the Backend. Reuse an existing valid `BatchGenerationRequest` from `BatchGenerationRequestMapper.Map`; do not send a user identity or raw telemetry. To resolve the production registration in a console harness:
+The standalone .NET 8 console project `tools/OpenAIBatchSmoke` reuses the production mapper, service registration, generator and validator. It is outside the solution and automated test suite, does not start the web host, does not expose endpoints and does not persist exercises or access the database.
 
-```csharp
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using TouchTypingTrainerBackend.Services;
-using TouchTypingTrainerBackend.Services.OpenAI;
+Configure `OpenAI:ApiKey` and `OpenAI:Model` using the Backend User Secrets described above, or `OpenAI__ApiKey` and `OpenAI__Model` environment variables. The harness explicitly loads the Backend assembly's secrets; environment variables override them. There is no default model. Choose a Responses/Structured Outputs compatible model available to your API project, and ensure its API organization has billing/credits and quota available. The existing timeout and output-token options/defaults are preserved. The harness accepts only the exact endpoint `https://api.openai.com/v1/responses`, checked before resolving the HTTP generator.
 
-var configuration = new ConfigurationBuilder()
-    .AddUserSecrets<OpenAIBatchOptions>()
-    .AddEnvironmentVariables()
-    .Build();
-var services = new ServiceCollection();
-services.AddTransient<IBatchGenerationValidator, BatchGenerationValidator>();
-services.AddOpenAIBatchGeneration(configuration);
-using var provider = services.BuildServiceProvider();
-var generator = provider.GetRequiredService<IBatchExerciseGenerator>();
+Only when a billable live request is explicitly intended, run from the repository root:
 
-// request is your existing valid, frozen BatchGenerationRequest.
-// Run this line once only when you explicitly intend to make a paid request.
-using var cancellation = new CancellationTokenSource();
-var batch = await generator.GenerateAsync(request, cancellation.Token);
+```powershell
+dotnet run --project tools/OpenAIBatchSmoke/OpenAIBatchSmoke.csproj -- --run-live
 ```
 
-Inspect the returned four exercises and their lengths locally, or inspect `BatchGenerationException.Failure` and `Validation.Errors` on rejection. Do not print configuration, API keys or entire HTTP messages. There are no built-in retries: stop and inspect a failure instead of automatically calling again. A successful call is already deterministically validated, but meaningfulness and language quality still need human evaluation. Remove disposable harness files after use; no harness or endpoint is shipped with this stage.
+Exactly one argument, `--run-live`, is required. Missing, unknown or additional arguments exit with code 2 before loading configuration or resolving services. A valid invocation makes one application-level generation call, with no model probe, automatic retry, fallback, repair or polling. Each manual rerun is a separate potentially billable attempt.
+
+The deterministic synthetic request uses layout 2, English, strategy v1, character targets `e`, `h`, `t`, bigrams `he`, `th`, and lowercase ASCII letters, space, comma and period. Layout 2 is a fixture identifier, not verified against a database. Each target uses score 0.1, 10 observations, 1 error and empty source evidence (the public contract has no source-count argument). Default constraints are 40–80 UTF-16 units, preferably 55–60. Deterministic input does not guarantee deterministic generated text.
+
+For each parsed exercise, a console-local validator wrapper prints order/type, original `string.Length`, preferred-range membership and JSON-escaped text. It delegates all validation to the unchanged production validator and returns the same result. Example output shape (placeholders are not generated content):
+
+```text
+1 IsolatedCharacters | UTF-16: <count> | preferred: <yes/no>
+"<escaped generated text>"
+...
+4 PracticalText | UTF-16: <count> | preferred: <yes/no>
+"<escaped generated text>"
+Validation: PASS | errors: 0
+```
+
+On validation rejection, the wrapper still displays parsed exercises and prints `Validation: FAIL` followed by each existing error code, exercise order (or `batch`) and escaped message. The generator then reports `Failure=ValidationFailed`. Other failures print the safe category and HTTP status when available; transport/parsing failures may have no exercises to display. No keys, configuration values, headers, raw responses, stack traces or exception internals are printed. Exit codes are 0 for a valid batch, 1 for generation/cancellation or unexpected failure, and 2 for argument/configuration rejection. Preferred-range membership is informational; meaningfulness and language quality require human review.
+
+Ctrl+C requests cancellation. Timeout/cancellation cannot guarantee that OpenAI stopped processing or billing an already received request. Stop and inspect failures before deciding whether to make another paid attempt.
+
+For safe local gate checks, build the project and run it without arguments or with an invalid argument; never include `--run-live` during automated validation:
+
+```powershell
+dotnet build tools/OpenAIBatchSmoke/OpenAIBatchSmoke.csproj
+dotnet run --no-build --project tools/OpenAIBatchSmoke/OpenAIBatchSmoke.csproj
+dotnet run --no-build --project tools/OpenAIBatchSmoke/OpenAIBatchSmoke.csproj -- --invalid
+```
 
 ## Automated verification
 

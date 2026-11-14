@@ -13,7 +13,7 @@ public class AdaptiveSwaggerOperationFilter : IOperationFilter
     {
         var controller = context.MethodInfo.DeclaringType;
         if (controller != typeof(AdaptiveExercisesController) && controller != typeof(AdaptiveLearningController)
-            && controller != typeof(TypingTelemetryController))
+            && controller != typeof(TypingTelemetryController) && controller != typeof(AdaptiveBatchesController))
         {
             return;
         }
