@@ -55,6 +55,18 @@ public sealed class AdaptiveBatchRepository(ISprocHelper sql, IBatchGenerationVa
         return await ReadAsync(reader, userId, batchId, null, cancellationToken);
     }
 
+    public async Task<DateTime?> GetLatestCreatedAtAsync(string userId, int layoutId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        if (userId.Length > 450) throw new ArgumentException("Invalid user scope.", nameof(userId));
+        if (layoutId <= 0) throw new ArgumentOutOfRangeException(nameof(layoutId));
+        using var reader = await sql.ExecuteReaderAsync("dbo.SelectAdaptiveExerciseBatch",
+            [new("@UserId", SqlDbType.NVarChar, 450) { Value = userId },
+             new("@LayoutId", SqlDbType.Int) { Value = layoutId }], cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken)) throw new InvalidOperationException("Missing batch cutoff result.");
+        return reader.IsDBNull(0) ? null : reader.GetDateTime(0);
+    }
+
     private static async Task<AdaptiveExerciseBatch?> ReadAsync(DbDataReader reader, string userId, Guid batchId,
         int? expectedLayout, CancellationToken cancellationToken)
     {

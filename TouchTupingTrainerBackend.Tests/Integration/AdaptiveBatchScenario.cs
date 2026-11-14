@@ -19,6 +19,7 @@ internal sealed class AdaptiveBatchScenario : IDisposable
     internal readonly FakeOpenAI Http = new();
     internal readonly HttpClient Client;
     internal int Lessons = 9, Tests, InsertCalls, Observations = 10;
+    internal DateTime SessionCompletedAt = DateTime.UnixEpoch.AddSeconds(1);
     internal bool LayoutExists = true, FailPersistence, NoErrors;
     internal CancellationToken LastSqlToken;
     internal readonly AdaptiveGenerationOptions Policies = new()
@@ -62,6 +63,15 @@ internal sealed class AdaptiveBatchScenario : IDisposable
                                     id, e.GetProperty("Order").GetInt32(), e.GetProperty("Type").GetString());
                         Saved.Add(id, result); break;
                     case "dbo.SelectAdaptiveExerciseBatch":
+                        if (!parameters.Any(p => p.ParameterName == "@BatchId"))
+                        {
+                            result = new(); result.Columns.Add("CreatedAt", typeof(DateTime));
+                            var times = Saved.Values.Where(t => (string)t.Rows[0]["UserId"] == (string)Value("@UserId")
+                                    && (int)t.Rows[0]["LayoutId"] == (int)Value("@LayoutId"))
+                                .Select(t => t.Rows.Cast<DataRow>().Min(r => (DateTime)r["CreatedAt"])).ToArray();
+                            result.Rows.Add(times.Length == 0 ? DBNull.Value : times.Max());
+                            break;
+                        }
                         result = Saved.TryGetValue((Guid)Value("@BatchId"), out var saved)
                             && (string)saved.Rows[0]["UserId"] == (string)Value("@UserId") ? saved : BatchTable(); break;
                     default: throw new InvalidOperationException("Unexpected fake SQL call.");
@@ -101,7 +111,7 @@ internal sealed class AdaptiveBatchScenario : IDisposable
         var text = string.Concat(Enumerable.Repeat("ab", Observations));
         var item = new RegularTypingSessionTelemetry { ResultType = 0,
             Session = new() { Id = 1, UserResultId = 1, LayoutId = 2, StartedAt = DateTime.UnixEpoch,
-                CompletedAt = DateTime.UnixEpoch.AddSeconds(1), DurationMs = 1000, TextSnapshot = text } };
+                CompletedAt = SessionCompletedAt, DurationMs = 1000, TextSnapshot = text } };
         void Add(int i, string value) => item.Events.Add(new() { Id = item.Events.Count + 1,
             TypingSessionContextId = 1, SequenceNumber = item.Events.Count, Position = i,
             ExpectedCharacter = text[i].ToString(), ActualCharacter = value, EventType = 0, ElapsedMs = item.Events.Count });

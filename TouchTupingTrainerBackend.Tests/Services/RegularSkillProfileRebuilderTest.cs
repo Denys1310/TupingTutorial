@@ -4,6 +4,39 @@ namespace TouchTupingTrainerBackend.Tests.Services;
 
 public class RegularSkillProfileRebuilderTest
 {
+    [Fact]
+    public async Task GenerationProfileFiltersCompletionTimeWithoutReadingOrWritingHistoricalStatistics()
+    {
+        var cutoff = new DateTime(2026, 11, 11, 0, 0, 1);
+        var old = Session(1, text: "aa"); old.Session.CompletedAt = cutoff.AddTicks(-1);
+        var equal = Session(2, text: "aa"); equal.Session.CompletedAt = cutoff;
+        var fresh = Session(3, type: 1, text: "bb"); fresh.Session.CompletedAt = cutoff.AddTicks(1);
+        var page = Page(old, equal, fresh);
+        var before = JsonSerializer.Serialize(page);
+        var f = new Fixture(page, page);
+        var profile = await f.Service.BuildAfterAsync("user", 3, cutoff);
+        Assert.Equal(1, profile.ContributingSessionCount);
+        var source = Assert.Single(profile.Sources);
+        Assert.Equal(1, source.ResultType);
+        Assert.Equal("b", Assert.Single(source.Characters).Character);
+        Assert.Equal(before, JsonSerializer.Serialize(page));
+        f.Statistics.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GenerationProfileContinuesPastFullPageOfExcludedHistory()
+    {
+        var cutoff = new DateTime(2026, 11, 12);
+        var old = Page(Enumerable.Range(1, 100).Select(i => Session(i)).ToArray());
+        var fresh = Session(101); fresh.Session.CompletedAt = cutoff.AddSeconds(1);
+        var last = Page(fresh);
+        var f = new Fixture(old, last, old, last);
+        var profile = await f.Service.BuildAfterAsync("user", 3, cutoff);
+        Assert.Equal(1, profile.ContributingSessionCount);
+        Assert.Equal(new[] { 0, 100, 0, 100 }, f.Cursors);
+        f.Statistics.VerifyNoOtherCalls();
+    }
+
     private static RegularTypingSessionTelemetry Session(int id = 1, byte type = 0, string text = "ab", bool error = true)
     {
         var input = new RegularTypingSessionTelemetry

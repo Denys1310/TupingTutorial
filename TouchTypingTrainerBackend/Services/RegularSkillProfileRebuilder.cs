@@ -57,8 +57,23 @@ public class RegularSkillProfileRebuilder(ITypingTelemetryRepository telemetry, 
         return new(RegularSkillProfileRebuildStatus.Persisted, persisted.SnapshotId, persisted.PersistedAt);
     }
 
+    public async Task<AggregatedSkillProfile> BuildAfterAsync(string userId, int layoutId, DateTime cutoff,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        if (userId.Length > 450) throw new ArgumentException("Maximum 450 UTF-16 units.", nameof(userId));
+        if (layoutId <= 0) throw new ArgumentOutOfRangeException(nameof(layoutId));
+        var analyses = new List<ErrorAnalysisResult>();
+        var first = await ScanAsync(userId, layoutId, analyses, cancellationToken, cutoff);
+        var second = await ScanAsync(userId, layoutId, null, cancellationToken, cutoff);
+        Require(first.Count == second.Count && first.Zip(second).All(p => p.First.Session == p.Second.Session
+            && p.First.Events.SequenceEqual(p.Second.Events)), "Telemetry changed between full scans.");
+        cancellationToken.ThrowIfCancellationRequested();
+        return builder.Build(analyses);
+    }
+
     private async Task<List<ObservedSession>> ScanAsync(string userId, int layoutId, List<ErrorAnalysisResult>? analyses,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, DateTime? cutoff = null)
     {
         var content = new List<ObservedSession>();
         var eventIds = new HashSet<long>();
@@ -97,12 +112,16 @@ public class RegularSkillProfileRebuilder(ITypingTelemetryRepository telemetry, 
                 previous = session.Id;
             }
             Require(page.NextAfterSessionId == previous, "Cursor does not match the last returned session.");
-            if (analyses is not null && page.ReturnedSessionCount > 0)
+            // Preserve full-history pagination and consistency checks, but analyze only
+            // eligible whole sessions. A session may start before the cutoff.
+            var eligible = new RegularTypingTelemetryBatch();
+            eligible.Sessions.AddRange(page.Sessions.Where(s => !cutoff.HasValue || s.Session.CompletedAt > cutoff.Value));
+            if (analyses is not null && eligible.ReturnedSessionCount > 0)
             {
-                var analysis = analyzer.Analyze(page);
-                Require(analysis?.Sessions is not null && analysis.Sessions.Count == page.ReturnedSessionCount,
+                var analysis = analyzer.Analyze(eligible);
+                Require(analysis?.Sessions is not null && analysis.Sessions.Count == eligible.ReturnedSessionCount,
                     "Analyzer/session identity mismatch.");
-                var expected = page.Sessions.ToDictionary(s => s.Session.Id);
+                var expected = eligible.Sessions.ToDictionary(s => s.Session.Id);
                 var seen = new HashSet<int>();
                 foreach (var result in analysis!.Sessions)
                 {

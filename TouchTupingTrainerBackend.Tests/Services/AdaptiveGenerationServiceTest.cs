@@ -134,7 +134,78 @@ public class AdaptiveGenerationServiceTest
     public async Task SeparateAttemptsProduceSeparateBatchIdentifiers()
     {
         using var f = new AdaptiveBatchScenario();
-        var one = await f.Service.GenerateAsync("owner", 2); var two = await f.Service.GenerateAsync("owner", 2);
+        var one = await f.Service.GenerateAsync("owner", 2);
+        f.SessionCompletedAt = DateTime.UtcNow.AddMinutes(1);
+        var two = await f.Service.GenerateAsync("owner", 2);
         Assert.NotEqual(one.BatchId, two.BatchId); Assert.Equal(2, f.Http.Calls); Assert.Equal(2, f.Saved.Count);
+    }
+
+    [Theory]
+    [InlineData(-1, 10)]
+    [InlineData(0, 10)]
+    [InlineData(1, 1)]
+    [InlineData(1, 0)]
+    public async Task SubsequentGenerationRequiresSufficientStrictlyPostCutoffEvidence(int seconds, int observations)
+    {
+        using var f = new AdaptiveBatchScenario();
+        var first = await f.Service.GenerateAsync("owner", 2);
+        var saved = f.Saved[first.BatchId].Copy();
+        var snapshot = Assert.Single(f.Snapshots).ProfileData;
+        var cutoff = f.Saved[first.BatchId].Rows.Cast<System.Data.DataRow>().Min(r => (DateTime)r["CreatedAt"]);
+        f.SessionCompletedAt = cutoff.AddSeconds(seconds);
+        f.Observations = observations;
+        var error = await Assert.ThrowsAsync<AdaptiveGenerationException>(() => f.Service.GenerateAsync("owner", 2));
+        Assert.Equal(AdaptiveGenerationFailure.InsufficientEvidence, error.Failure);
+        Assert.Equal(1, f.Http.Calls);
+        Assert.Equal(1, f.InsertCalls);
+        Assert.Equal(snapshot, Assert.Single(f.Snapshots).ProfileData);
+        Assert.Equal(saved.Rows.Cast<System.Data.DataRow>().SelectMany(r => r.ItemArray),
+            f.Saved[first.BatchId].Rows.Cast<System.Data.DataRow>().SelectMany(r => r.ItemArray));
+        f.Statistics.Verify(s => s.ReplaceRegularSkillProfileAsync(It.IsAny<string>(), It.IsAny<int>(),
+            It.IsAny<AggregatedSkillProfile>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task PostCutoffEvidenceOverridesHistoricalSnapshotWithoutReplacingIt()
+    {
+        using var f = new AdaptiveBatchScenario();
+        await f.Service.GenerateAsync("owner", 2);
+        var snapshot = Assert.Single(f.Snapshots).ProfileData;
+        f.SessionCompletedAt = DateTime.UtcNow.AddMinutes(1);
+        f.NoErrors = true;
+        var error = await Assert.ThrowsAsync<AdaptiveGenerationException>(() => f.Service.GenerateAsync("owner", 2));
+        Assert.Equal(AdaptiveGenerationFailure.NoProblematicTargets, error.Failure);
+        Assert.Equal(snapshot, Assert.Single(f.Snapshots).ProfileData);
+        Assert.Equal(1, f.Http.Calls);
+    }
+
+    [Fact]
+    public async Task OtherUsersAndLayoutsDoNotApplyTheirCutoffs()
+    {
+        using var f = new AdaptiveBatchScenario();
+        var first = await f.Service.GenerateAsync("owner", 2);
+        var otherLayout = f.Saved[first.BatchId].Copy();
+        foreach (System.Data.DataRow row in otherLayout.Rows) row["LayoutId"] = 3;
+        f.Saved.Clear(); f.Saved.Add(first.BatchId, otherLayout);
+        await f.Service.GenerateAsync("owner", 2);
+        await f.Service.GenerateAsync("other", 2);
+        Assert.Equal(3, f.Http.Calls);
+    }
+
+    [Fact]
+    public async Task LatestBatchWinsEvenWhenCreatedOnlyOneMillisecondLater()
+    {
+        using var f = new AdaptiveBatchScenario();
+        var batch = await f.Service.GenerateAsync("owner", 2);
+        var older = f.Saved[batch.BatchId];
+        var newer = older.Copy();
+        var cutoff = DateTime.UtcNow;
+        foreach (System.Data.DataRow row in older.Rows) row["CreatedAt"] = cutoff.AddMilliseconds(-1);
+        foreach (System.Data.DataRow row in newer.Rows) row["CreatedAt"] = cutoff;
+        f.Saved.Add(Guid.NewGuid(), newer);
+        f.SessionCompletedAt = cutoff;
+        var error = await Assert.ThrowsAsync<AdaptiveGenerationException>(() => f.Service.GenerateAsync("owner", 2));
+        Assert.Equal(AdaptiveGenerationFailure.InsufficientEvidence, error.Failure);
+        Assert.Equal(1, f.Http.Calls);
     }
 }

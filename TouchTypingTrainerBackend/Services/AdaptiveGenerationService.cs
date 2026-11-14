@@ -36,20 +36,26 @@ public sealed class AdaptiveGenerationService(IAdaptiveGenerationRepository inpu
         if (!eligibility.IsEligible) throw new AdaptiveGenerationException(AdaptiveGenerationFailure.Ineligible);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Reuse the full-history rebuild and its optimistic-concurrency protection. No retry on conflict.
+        // Freeze the scope-specific cutoff before scanning. Never fall back to historical evidence.
         AggregatedSkillProfile profile;
         try
         {
-            var rebuilt = await rebuilder.RebuildAsync(userId, layoutId, "1", cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (rebuilt.Status == RegularSkillProfileRebuildStatus.NoTelemetry)
-                throw new AdaptiveGenerationException(AdaptiveGenerationFailure.InsufficientEvidence);
-            var snapshots = await statistics.GetSkillProfileSnapshotsAsync(userId, layoutId);
-            cancellationToken.ThrowIfCancellationRequested();
-            var snapshot = snapshots.FirstOrDefault(s => s.Id == rebuilt.SnapshotId);
-            if (snapshot is null || snapshot.UserId != userId || snapshot.LayoutId != layoutId || snapshot.AlgorithmVersion != "1")
-                throw new InvalidOperationException("Missing rebuilt snapshot.");
-            profile = RegularSkillProfileBaseline.Read(snapshot.ProfileData, layoutId);
+            var cutoff = await batches.GetLatestCreatedAtAsync(userId, layoutId, cancellationToken);
+            if (cutoff.HasValue)
+                profile = await rebuilder.BuildAfterAsync(userId, layoutId, cutoff.Value, cancellationToken);
+            else
+            {
+                var rebuilt = await rebuilder.RebuildAsync(userId, layoutId, "1", cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (rebuilt.Status == RegularSkillProfileRebuildStatus.NoTelemetry)
+                    throw new AdaptiveGenerationException(AdaptiveGenerationFailure.InsufficientEvidence);
+                var snapshots = await statistics.GetSkillProfileSnapshotsAsync(userId, layoutId);
+                cancellationToken.ThrowIfCancellationRequested();
+                var snapshot = snapshots.FirstOrDefault(s => s.Id == rebuilt.SnapshotId);
+                if (snapshot is null || snapshot.UserId != userId || snapshot.LayoutId != layoutId || snapshot.AlgorithmVersion != "1")
+                    throw new InvalidOperationException("Missing rebuilt snapshot.");
+                profile = RegularSkillProfileBaseline.Read(snapshot.ProfileData, layoutId);
+            }
         }
         catch (InvalidOperationException) { throw new AdaptiveGenerationException(AdaptiveGenerationFailure.InvalidProfile); }
 
