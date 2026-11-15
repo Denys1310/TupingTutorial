@@ -93,6 +93,7 @@ public class OpenAIBatchExerciseGeneratorTest
         Assert.Equal($"Bearer {FakeKey}", transport.Authorization);
         using var document = JsonDocument.Parse(transport.Body!);
         var root = document.RootElement;
+        Assert.Equal(new BatchGenerationPromptBuilder().Instructions, root.GetProperty("instructions").GetString());
         Assert.Equal(settings.Model, root.GetProperty("model").GetString());
         Assert.Equal(1234, root.GetProperty("max_output_tokens").GetInt32());
         Assert.False(root.GetProperty("store").GetBoolean());
@@ -131,7 +132,41 @@ public class OpenAIBatchExerciseGeneratorTest
         using var input = JsonDocument.Parse(prompts.BuildInput(Request()));
         Assert.Equal(40, input.RootElement.GetProperty("length").GetProperty("minimum").GetInt32());
         Assert.Equal(80, input.RootElement.GetProperty("length").GetProperty("maximum").GetInt32());
+        Assert.Equal(55, input.RootElement.GetProperty("length").GetProperty("preferredMinimum").GetInt32());
+        Assert.Equal(60, input.RootElement.GetProperty("length").GetProperty("preferredMaximum").GetInt32());
     }
+
+    [Theory]
+    [InlineData("Required coverage is the minimum acceptable presence")]
+    [InlineData("Repeated practice of selected targets is the primary objective")]
+    [InlineData("subordinate to all hard constraints")]
+    [InlineData("constituent characters of global targetBigrams")]
+    [InlineData("deduplicate the character set")]
+    [InlineData("repeatedly mix their order")]
+    [InlineData("exact required bigrams the clear majority")]
+    [InlineData("repeat every applicable target bigram")]
+    [InlineData("reversed bigrams or shared constituent characters do not count")]
+    [InlineData("most word tokens to contain at least one exact required bigram")]
+    [InlineData("meaningful real words in the requested language")]
+    [InlineData("preserving all required character coverage")]
+    [InlineData("coherent, grammatically correct, readable text")]
+    [InlineData("Allow connecting words without targets")]
+    [InlineData("meaningless repetition, and unnatural constructions")]
+    [InlineData("With no target bigrams, repeatedly practice the selected character targets")]
+    [InlineData("without inventing bigram targets")]
+    [InlineData("prioritize words containing applicable selected targetCharacters")]
+    [InlineData("Distribute repetition across applicable selected targets")]
+    [InlineData("array order as ranking priority")]
+    [InlineData("Empty coverage lists impose no mandatory coverage")]
+    [InlineData("Do not force stage-inapplicable targets")]
+    [InlineData("one-character tokens separated by single spaces")]
+    [InlineData("two-character tokens separated by single spaces")]
+    [InlineData("Use only allowedCharacters")]
+    [InlineData("Only ASCII space is permitted whitespace")]
+    [InlineData("Include each requiredCharacters and requiredBigrams entry at least once")]
+    [InlineData("Return only the structured JSON response")]
+    public void PromptCommunicatesFocusedPracticeWithoutWeakeningConstraints(string instruction) =>
+        Assert.Contains(instruction, new BatchGenerationPromptBuilder().Instructions);
 
     [Fact]
     public async Task OptionalTokenLimitAndCustomEndpointAreHonored()

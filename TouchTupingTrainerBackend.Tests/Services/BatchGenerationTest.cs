@@ -54,6 +54,47 @@ public class BatchGenerationTest
     }
 
     [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void PracticeGuidancePreservesFrozenTargetsAndCoverage(bool hasCharacters, bool hasBigrams)
+    {
+        string[] characters = hasCharacters ? ["a", "c"] : [];
+        string[] bigrams = hasBigrams ? ["ab", "bc"] : [];
+        var request = Request(characters, bigrams);
+        var before = JsonSerializer.Serialize(request);
+        var prompts = new TouchTypingTrainerBackend.Services.OpenAI.BatchGenerationPromptBuilder();
+        using var input = JsonDocument.Parse(prompts.BuildInput(request));
+        var json = input.RootElement;
+        Assert.Equal(characters, json.GetProperty("targetCharacters").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(bigrams, json.GetProperty("targetBigrams").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(characters, request.Exercises[0].RequiredCharacters);
+        Assert.Empty(request.Exercises[0].RequiredBigrams);
+        Assert.Empty(request.Exercises[1].RequiredCharacters);
+        Assert.Equal(bigrams, request.Exercises[1].RequiredBigrams);
+        Assert.All(request.Exercises.Skip(2), stage =>
+        {
+            Assert.Equal(characters, stage.RequiredCharacters);
+            Assert.Equal(bigrams, stage.RequiredBigrams);
+        });
+        Assert.Equal(before, JsonSerializer.Serialize(request));
+    }
+
+    [Fact]
+    public void LowDensityRemainsValidBecausePracticeGuidanceAddsNoRejectionRules()
+    {
+        var request = Request(["a"], ["ab"]);
+        var response = new BatchGenerationResponse("1",
+        [
+            new(1, AdaptationExerciseType.IsolatedCharacters, "a " + string.Join(" ", Enumerable.Repeat("c", 20))),
+            new(2, AdaptationExerciseType.Combinations, "ab " + string.Join(" ", Enumerable.Repeat("cc", 13))),
+            new(3, AdaptationExerciseType.Words, "ab " + string.Join(" ", Enumerable.Repeat("cc", 13))),
+            new(4, AdaptationExerciseType.PracticalText, "ab" + new string('c', 38))
+        ]);
+        Assert.True(validator.Validate(request, response).IsValid);
+    }
+
+    [Theory]
     [InlineData(39, false)]
     [InlineData(40, true)]
     [InlineData(60, true)]
